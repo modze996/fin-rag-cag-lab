@@ -1,8 +1,41 @@
-{"id": "dora-incident-reporting", "q": "Which ICT-related incidents must a financial entity report to the competent authority, and what makes an incident 'major'?", "gold": ["DORA:Art.19", "DORA:Art.18"], "kind": "regulation", "status": "draft"}
-{"id": "dora-third-party-exit", "q": "What must a financial entity have in place for exiting a contract with an ICT third-party service provider?", "gold": ["DORA:Art.28", "DORA:Art.30"], "kind": "regulation", "status": "draft"}
-{"id": "dora-tlpt", "q": "When are financial entities required to carry out threat-led penetration testing?", "gold": ["DORA:Art.26", "DORA:Art.24"], "kind": "regulation", "status": "draft"}
-{"id": "dora-governance", "q": "What responsibility does the management body have for ICT risk?", "gold": ["DORA:Art.5"], "kind": "regulation", "status": "draft"}
-{"id": "psd2-sca", "q": "When must a payment service provider apply strong customer authentication?", "gold": ["PSD2:Art.97"], "kind": "regulation", "status": "draft"}
-{"id": "psd2-liability", "q": "What is the payer's liability for unauthorised payment transactions?", "gold": ["PSD2:Art.74", "PSD2:Art.73"], "kind": "regulation", "status": "draft"}
-{"id": "psd2-refund", "q": "Under which conditions can a payer claim a refund for a payment initiated by or through a payee?", "gold": ["PSD2:Art.76"], "kind": "regulation", "status": "draft"}
-{"id": "dora-no-answer", "q": "What is the current Euribor 3-month rate?", "gold": [], "kind": "regulation", "status": "draft", "expect_abstain": true}
+{"id": "dora-incident-reporting", "q": "Which ICT-related incidents must a financial entity report to the competent authority?", "gold": ["DORA:Art.19"], "kind": "regulation", "status": "checked"}
+{"id": "dora-incident-classification", "q": "What criteria are used to classify an ICT-related incident as major?", "gold": ["DORA:Art.18"], "kind": "regulation", "status": "checked"}
+{"id": "dora-third-party-exit", "q": "What must a financial entity have in place for exiting a contract with an ICT third-party service provider?", "gold": ["DORA:Art.28", "DORA:Art.30"], "kind": "regulation", "status": "checked"}
+{"id": "dora-tlpt-frequency", "q": "How often must threat-led penetration testing be carried out?", "gold": ["DORA:Art.26"], "kind": "regulation", "status": "checked"}
+{"id": "dora-management-body", "q": "What responsibility does the management body have for ICT risk?", "gold": ["DORA:Art.5"], "kind": "regulation", "status": "checked"}
+{"id": "dora-register", "q": "What register must financial entities maintain about their ICT third-party arrangements?", "gold": ["DORA:Art.28"], "kind": "regulation", "status": "checked"}
+{"id": "dora-critical-tpp", "q": "How is an ICT third-party service provider designated as critical?", "gold": ["DORA:Art.31"], "kind": "regulation", "status": "checked"}
+{"id": "dora-application-date", "q": "From which date does DORA apply?", "gold": ["DORA:Art.64"], "kind": "regulation", "status": "checked"}
+{"id": "dora-backup", "q": "What must a financial entity do regarding backup policies and recovery methods?", "gold": ["DORA:Art.12"], "kind": "regulation", "status": "checked"}
+{"id": "dora-info-sharing", "q": "May financial entities exchange cyber threat information among themselves?", "gold": ["DORA:Art.45"], "kind": "regulation", "status": "checked"}
+{"id": "dora-testing-programme", "q": "What does the digital operational resilience testing programme have to include?", "gold": ["DORA:Art.24"], "kind": "regulation", "status": "checked"}
+{"id": "dora-incident-process", "q": "What must an ICT-related incident management process cover?", "gold": ["DORA:Art.17"], "kind": "regulation", "status": "checked"}
+{"id": "dora-contract-provisions", "q": "What key contractual provisions must a contract with an ICT third-party service provider contain?", "gold": ["DORA:Art.30"], "kind": "regulation", "status": "checked"}
+{"id": "dora-learning", "q": "What post-incident learning and evolving is required after a major ICT-related incident?", "gold": ["DORA:Art.13"], "kind": "regulation", "status": "checked"}
+{"id": "dora-concentration", "q": "What must be assessed regarding ICT concentration risk before entering into a third-party arrangement?", "gold": ["DORA:Art.29"], "kind": "regulation", "status": "checked"}
+{"id": "dora-subject", "q": "What is the subject matter of DORA?", "gold": ["DORA:Art.1"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-sca", "q": "When must a payment service provider apply strong customer authentication?", "gold": ["PSD2:Art.97"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-unauthorised-liability", "q": "What is the payer's maximum liability for losses from unauthorised payment transactions if the instrument was lost or stolen?", "gold": ["PSD2:Art.74"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-refund-unauthorised", "q": "By when must the payment service provider refund the payer after an unauthorised payment transaction?", "gold": ["PSD2:Art.73"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-refund-payee", "q": "Within what period can a payer request a refund for a payment transaction initiated by or through a payee?", "gold": ["PSD2:Art.77"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-refund-conditions", "q": "Under which conditions is a payer entitled to a refund for a payment transaction initiated by or through a payee?", "gold": ["PSD2:Art.76"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-notification-13m", "q": "Within what period must a payment service user notify the provider about an unauthorised or incorrectly executed transaction?", "gold": ["PSD2:Art.71"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-initial-capital-pisp", "q": "What initial capital is required for a payment institution that only provides payment initiation services?", "gold": ["PSD2:Art.7"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-initial-capital-money-remittance", "q": "What initial capital is required for a payment institution that only provides money remittance?", "gold": ["PSD2:Art.7"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-incident-reporting", "q": "What must payment service providers do about major operational or security incidents?", "gold": ["PSD2:Art.96"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-transposition", "q": "By when did Member States have to adopt and publish the measures transposing PSD2?", "gold": ["PSD2:Art.115"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-aisp", "q": "What rules apply to account information service providers regarding access to payment account data?", "gold": ["PSD2:Art.67"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-pisp", "q": "What are the obligations of the payment initiation service provider when initiating a payment?", "gold": ["PSD2:Art.66"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-execution-time", "q": "What is the maximum execution time for a payment transaction within the Union in euro?", "gold": ["PSD2:Art.83"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-charges", "q": "Who bears the charges when the payer and the payee use different payment service providers?", "gold": ["PSD2:Art.62"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-surcharging", "q": "May a payee request a charge for the use of a payment instrument?", "gold": ["PSD2:Art.62"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-safeguarding", "q": "How must a payment institution safeguard the funds it received from payment service users?", "gold": ["PSD2:Art.10"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-data-protection", "q": "Under which condition may payment systems and providers process personal data?", "gold": ["PSD2:Art.94"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-security-risk", "q": "What must payment service providers establish regarding operational and security risks?", "gold": ["PSD2:Art.95"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-complaints", "q": "What procedures must Member States ensure for the settlement of disputes and complaints by payment service users?", "gold": ["PSD2:Art.99"], "kind": "regulation", "status": "checked"}
+{"id": "psd2-competent-authorities", "q": "Which authorities are designated as competent authorities for the authorisation and supervision of payment institutions?", "gold": ["PSD2:Art.22", "PSD2:Art.100"], "kind": "regulation", "status": "checked"}
+{"id": "none-euribor", "q": "What is the current Euribor 3-month rate?", "gold": [], "kind": "regulation", "status": "checked", "expect_abstain": true}
+{"id": "none-gdpr-fine", "q": "What is the maximum administrative fine under the GDPR?", "gold": [], "kind": "regulation", "status": "checked", "expect_abstain": true}
+{"id": "none-mifid-best-execution", "q": "What does MiFID II require for best execution of client orders?", "gold": [], "kind": "regulation", "status": "checked", "expect_abstain": true}
+{"id": "none-bafin", "q": "Who is the current president of BaFin?", "gold": [], "kind": "regulation", "status": "checked", "expect_abstain": true}
+{"id": "none-alpaca-fees", "q": "What does Alpaca charge for trading US equities?", "gold": [], "kind": "regulation", "status": "checked", "expect_abstain": true}

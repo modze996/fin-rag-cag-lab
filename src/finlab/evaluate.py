@@ -49,7 +49,7 @@ def judge(judge_llm, q: str, ans, by_id: dict) -> str:
     srcs = "\n\n".join(by_id[i].render() for i in ans.cited if i in by_id) or "(no valid citations)"
     r = judge_llm.ask(JUDGE_SYSTEM, f"QUESTION: {q}\n\nANSWER: {ans.text}\n\nCITED SOURCES:\n{srcs}", max_tokens=5)
     w = r.text.strip().lower().split()
-    return w[0].strip(".") if w else "unsupported"
+    return w[0].strip(".*_`") if w else "unsupported"
 
 def run(pipelines: list[str], qs: list[dict], chunks, model, judge_model=None, k: int = 5) -> list[dict]:
     corpus_ids = {c.id for c in chunks}
@@ -63,7 +63,7 @@ def run(pipelines: list[str], qs: list[dict], chunks, model, judge_model=None, k
             a = p.answer(q["q"])
             row = {"pipeline": name, "id": q["id"], "wall_s": time.perf_counter() - t, "answer": a.text, "cited": a.cited,
                    "tokens": a.reply.usage, "cost_usd": L.cost_usd(a.reply.usage), **score_one(q, a, corpus_ids)}
-            if judge_model:
+            if judge_model and not q.get("expect_abstain"):  # an abstention has nothing to be supported by
                 row["judge"] = judge(judge_model, q["q"], a, {**by_id, **{base_id(i): by_id[i] for i in by_id}})
             rows.append(row)
     return rows
@@ -88,7 +88,11 @@ def main(argv=None):
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--judge", action="store_true")
     ap.add_argument("--stub", action="store_true", help="offline run with a deterministic stub model (wiring check only)")
-    ap.add_argument("--status", default="draft,verified")
+    ap.add_argument("--backend", default="cli", choices=["cli", "api"], help="cli: local `claude` login, api: Anthropic API with ANTHROPIC_API_KEY")
+    ap.add_argument("--model", default="haiku")
+    ap.add_argument("--judge-model", default="sonnet")
+    ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--status", default="draft,checked,verified")
     a = ap.parse_args(argv)
     chunks = load()
     qs = load_questions(status=set(a.status.split(",")))
@@ -97,8 +101,10 @@ def main(argv=None):
     problems = validate_questions(qs, {c.id for c in chunks})
     if problems:
         raise SystemExit("Gold ids missing from the corpus (fix questions.jsonl or fetch more documents):\n" + "\n".join(problems))
-    model = L.Stub() if a.stub else L.Anthropic()
-    judge_model = (L.Stub() if a.stub else L.Anthropic(L.JUDGE_MODEL)) if a.judge else None
+    def make(name):
+        return L.Stub() if a.stub else (L.ClaudeCLI(name) if a.backend == "cli" else L.Anthropic(name))
+    model = make(a.model)
+    judge_model = make(a.judge_model) if a.judge else None
     rows = run(a.pipelines.split(","), qs, chunks, model, judge_model)
     out = ROOT / "eval" / "runs"; out.mkdir(parents=True, exist_ok=True)
     f = out / f"run-{time.strftime('%Y%m%d-%H%M%S')}{'-stub' if a.stub else ''}.jsonl"

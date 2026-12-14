@@ -61,3 +61,15 @@ eval/questions.jsonl        evaluation questions
 docs/adr/                   decisions
 tests/                      offline unit tests
 ```
+
+## First measurement (one run, not yet a conclusion)
+
+Model `haiku` via the local `claude` CLI, judge `sonnet`, 41 questions (5 unanswerable), all with status `checked` (evidence found in the corpus by a script, not yet reviewed by a person). One repeat only, so differences of a few points are noise.
+
+| pipeline | gold cited | retrieval hit | bad citations | abstain ok | judge: supported / partial / unsupported (36 answerable) | avg cost $ |
+|---|---|---|---|---|---|---|
+| rag (BM25) | 0.89 | 0.92 | 0 | 0.93 | 22 / 10 / 4 | 0.0016 |
+| hybrid | 0.86 | 0.89 | 0 | 0.90 | 22 / 10 / 4 | 0.0016 |
+| cag (whole corpus, ~120k tokens cached) | 0.94 | 1.00 | 0 | 0.98 | 16 / 14 / 6 | 0.0087 |
+
+Reading: CAG finds and cites the right article most often but produces more answers the judge rates only partial or unsupported, at about five times the cost per question even with the prompt cache (the first call writes the cache for about 0.12 $). Hybrid brings nothing over BM25 here, and the dense part is only the hashed n-gram fallback, so this says little about real embeddings. Next: three repeats, review of the gold answers, and checking whether the judge is too strict.

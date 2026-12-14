@@ -1,0 +1,84 @@
+"""Builds eval/questions.jsonl from the table below and checks every gold article mechanically:
+each question carries an `evidence` regex that must match the text of at least one of its gold articles in data/corpus.jsonl.
+status 'checked' = evidence regex matched. A human still reads the article and sets 'verified' in the JSONL.
+Usage: PYTHONPATH=src python3 eval/build_questions.py"""
+import json
+import re
+from pathlib import Path
+
+from finlab.corpus import base_id, load
+
+Q = [
+ # id, question, gold articles, evidence regex (must occur in a gold article)
+ ("dora-incident-reporting", "Which ICT-related incidents must a financial entity report to the competent authority?", ["DORA:Art.19"], r"major ICT-related incidents"),
+ ("dora-incident-classification", "What criteria are used to classify an ICT-related incident as major?", ["DORA:Art.18"], r"clients|transactions|duration"),
+ ("dora-third-party-exit", "What must a financial entity have in place for exiting a contract with an ICT third-party service provider?", ["DORA:Art.28", "DORA:Art.30"], r"exit"),
+ ("dora-tlpt-frequency", "How often must threat-led penetration testing be carried out?", ["DORA:Art.26"], r"at least every 3 years"),
+ ("dora-management-body", "What responsibility does the management body have for ICT risk?", ["DORA:Art.5"], r"management body"),
+ ("dora-register", "What register must financial entities maintain about their ICT third-party arrangements?", ["DORA:Art.28"], r"register of information"),
+ ("dora-critical-tpp", "How is an ICT third-party service provider designated as critical?", ["DORA:Art.31"], r"critical"),
+ ("dora-application-date", "From which date does DORA apply?", ["DORA:Art.64"], r"17 January 2025"),
+ ("dora-backup", "What must a financial entity do regarding backup policies and recovery methods?", ["DORA:Art.12"], r"backup"),
+ ("dora-info-sharing", "May financial entities exchange cyber threat information among themselves?", ["DORA:Art.45"], r"cyber threat information"),
+ ("dora-testing-programme", "What does the digital operational resilience testing programme have to include?", ["DORA:Art.24"], r"testing"),
+ ("dora-incident-process", "What must an ICT-related incident management process cover?", ["DORA:Art.17"], r"incident"),
+ ("dora-contract-provisions", "What key contractual provisions must a contract with an ICT third-party service provider contain?", ["DORA:Art.30"], r"contractual"),
+ ("dora-learning", "What post-incident learning and evolving is required after a major ICT-related incident?", ["DORA:Art.13"], r"learning|post-incident"),
+ ("dora-concentration", "What must be assessed regarding ICT concentration risk before entering into a third-party arrangement?", ["DORA:Art.29"], r"concentration"),
+ ("dora-subject", "What is the subject matter of DORA?", ["DORA:Art.1"], r"digital operational resilience"),
+ ("psd2-sca", "When must a payment service provider apply strong customer authentication?", ["PSD2:Art.97"], r"strong customer authentication"),
+ ("psd2-unauthorised-liability", "What is the payer's maximum liability for losses from unauthorised payment transactions if the instrument was lost or stolen?", ["PSD2:Art.74"], r"EUR 50"),
+ ("psd2-refund-unauthorised", "By when must the payment service provider refund the payer after an unauthorised payment transaction?", ["PSD2:Art.73"], r"end of the following business day"),
+ ("psd2-refund-payee", "Within what period can a payer request a refund for a payment transaction initiated by or through a payee?", ["PSD2:Art.77"], r"8 weeks"),
+ ("psd2-refund-conditions", "Under which conditions is a payer entitled to a refund for a payment transaction initiated by or through a payee?", ["PSD2:Art.76"], r"refund"),
+ ("psd2-notification-13m", "Within what period must a payment service user notify the provider about an unauthorised or incorrectly executed transaction?", ["PSD2:Art.71"], r"13 months"),
+ ("psd2-initial-capital-pisp", "What initial capital is required for a payment institution that only provides payment initiation services?", ["PSD2:Art.7"], r"EUR 50"),
+ ("psd2-initial-capital-money-remittance", "What initial capital is required for a payment institution that only provides money remittance?", ["PSD2:Art.7"], r"EUR 20"),
+ ("psd2-incident-reporting", "What must payment service providers do about major operational or security incidents?", ["PSD2:Art.96"], r"major operational or security incident"),
+ ("psd2-transposition", "By when did Member States have to adopt and publish the measures transposing PSD2?", ["PSD2:Art.115"], r"13 January 2018"),
+ ("psd2-aisp", "What rules apply to account information service providers regarding access to payment account data?", ["PSD2:Art.67"], r"account information"),
+ ("psd2-pisp", "What are the obligations of the payment initiation service provider when initiating a payment?", ["PSD2:Art.66", "PSD2:Art.66"], r"payment initiation"),
+ ("psd2-execution-time", "What is the maximum execution time for a payment transaction within the Union in euro?", ["PSD2:Art.83"], r"end of the following business day"),
+ ("psd2-charges", "Who bears the charges when the payer and the payee use different payment service providers?", ["PSD2:Art.62"], r"charges"),
+ ("psd2-surcharging", "May a payee request a charge for the use of a payment instrument?", ["PSD2:Art.62"], r"surcharge|request charges|reduction"),
+ ("psd2-safeguarding", "How must a payment institution safeguard the funds it received from payment service users?", ["PSD2:Art.10"], r"safeguard"),
+ ("psd2-data-protection", "Under which condition may payment systems and providers process personal data?", ["PSD2:Art.94"], r"personal data"),
+ ("psd2-security-risk", "What must payment service providers establish regarding operational and security risks?", ["PSD2:Art.95"], r"operational and security risks"),
+ ("psd2-complaints", "What procedures must Member States ensure for the settlement of disputes and complaints by payment service users?", ["PSD2:Art.99"], r"complaint"),
+ ("psd2-competent-authorities", "Which authorities are designated as competent authorities for the authorisation and supervision of payment institutions?", ["PSD2:Art.22", "PSD2:Art.100"], r"competent authorit"),
+ # unanswerable from the corpus
+ ("none-euribor", "What is the current Euribor 3-month rate?", [], None),
+ ("none-gdpr-fine", "What is the maximum administrative fine under the GDPR?", [], None),
+ ("none-mifid-best-execution", "What does MiFID II require for best execution of client orders?", [], None),
+ ("none-bafin", "Who is the current president of BaFin?", [], None),
+ ("none-alpaca-fees", "What does Alpaca charge for trading US equities?", [], None),
+]
+
+def main():
+    root = Path(__file__).resolve().parent
+    chunks = load()
+    by = {}
+    for c in chunks:
+        by.setdefault(base_id(c.id), []).append(c)
+    bad, rows = [], []
+    for qid, q, gold, ev in Q:
+        gold = list(dict.fromkeys(gold))
+        status = "checked"
+        if gold:
+            missing = [g for g in gold if g not in by]
+            text = " ".join(c.text + " " + c.title for g in gold for c in by.get(g, []))
+            if missing:
+                bad.append(f"{qid}: gold missing in corpus {missing}"); status = "draft"
+            elif ev and not re.search(ev, text, re.I):
+                bad.append(f"{qid}: evidence /{ev}/ not found in {gold}"); status = "draft"
+        row = {"id": qid, "q": q, "gold": gold, "kind": "regulation", "status": status}
+        if not gold:
+            row["expect_abstain"] = True
+        rows.append(row)
+    (root / "questions.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    print(f"{len(rows)} questions, {sum(r['status'] == 'checked' for r in rows)} checked, {sum(bool(r.get('expect_abstain')) for r in rows)} unanswerable")
+    for b in bad:
+        print("PROBLEM:", b)
+
+if __name__ == "__main__":
+    main()
