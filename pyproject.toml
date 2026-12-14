@@ -1,0 +1,18 @@
+[project]
+name = "finlab"
+version = "0.1.0"
+description = "RAG vs CAG vs hybrid on public financial regulation and market news, with an evaluation harness"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+llm = ["anthropic>=0.40"]
+dense = ["sentence-transformers>=3.0"]
+api = ["fastapi>=0.110", "uvicorn>=0.29"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

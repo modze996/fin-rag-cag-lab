@@ -1,0 +1,12 @@
+# Run the evaluation in a container. The API key is passed from your shell environment and is never written into this file.
+services:
+  eval:
+    build: .
+    environment:
+      - ANTHROPIC_API_KEY
+      - FINLAB_MODEL
+      - FINLAB_JUDGE_MODEL
+    volumes:
+      - ./data:/app/data
+      - ./eval/runs:/app/eval/runs
+    command: ["python", "-m", "finlab.evaluate", "--pipelines", "rag,hybrid,cag"]

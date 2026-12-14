@@ -1,0 +1,8 @@
+{"id": "dora-incident-reporting", "q": "Which ICT-related incidents must a financial entity report to the competent authority, and what makes an incident 'major'?", "gold": ["DORA:Art.19", "DORA:Art.18"], "kind": "regulation", "status": "draft"}
+{"id": "dora-third-party-exit", "q": "What must a financial entity have in place for exiting a contract with an ICT third-party service provider?", "gold": ["DORA:Art.28", "DORA:Art.30"], "kind": "regulation", "status": "draft"}
+{"id": "dora-tlpt", "q": "When are financial entities required to carry out threat-led penetration testing?", "gold": ["DORA:Art.26", "DORA:Art.24"], "kind": "regulation", "status": "draft"}
+{"id": "dora-governance", "q": "What responsibility does the management body have for ICT risk?", "gold": ["DORA:Art.5"], "kind": "regulation", "status": "draft"}
+{"id": "psd2-sca", "q": "When must a payment service provider apply strong customer authentication?", "gold": ["PSD2:Art.97"], "kind": "regulation", "status": "draft"}
+{"id": "psd2-liability", "q": "What is the payer's liability for unauthorised payment transactions?", "gold": ["PSD2:Art.74", "PSD2:Art.73"], "kind": "regulation", "status": "draft"}
+{"id": "psd2-refund", "q": "Under which conditions can a payer claim a refund for a payment initiated by or through a payee?", "gold": ["PSD2:Art.76"], "kind": "regulation", "status": "draft"}
+{"id": "dora-no-answer", "q": "What is the current Euribor 3-month rate?", "gold": [], "kind": "regulation", "status": "draft", "expect_abstain": true}
