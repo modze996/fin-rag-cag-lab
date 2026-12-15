@@ -1,0 +1,24 @@
+# Local monitoring stack: service + Prometheus + Grafana (dashboard provisioned from dashboard.json).
+# Usage: docker compose -f deploy/monitoring/docker-compose.yml up   (build the service image first, see README)
+# Grafana: http://localhost:3000 (anonymous viewer, local only), Prometheus: http://localhost:9090
+services:
+  finlab:
+    image: finlab:0.1.0
+    environment: [FINLAB_BACKEND=stub]
+    mem_limit: 700m
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+    mem_limit: 256m
+  grafana:
+    image: grafana/grafana:11.3.1
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+    volumes:
+      - ./grafana-datasource.yml:/etc/grafana/provisioning/datasources/ds.yml:ro
+      - ./grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/db.yml:ro
+      - ./dashboard.json:/var/lib/grafana/dashboards/finlab.json:ro
+    ports: ["127.0.0.1:3000:3000"]
+    mem_limit: 384m
