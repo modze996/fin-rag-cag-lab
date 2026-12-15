@@ -179,4 +179,4 @@ tests/                      offline unit tests
 
 ## Licence
 
-Not chosen yet.
+MIT, see `LICENSE`. This covers the code only. The regulation texts and news items fetched into `data/` keep their own terms.

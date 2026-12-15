@@ -40,4 +40,4 @@ Hybrid saturates at about 21 requests per second on one CPU (embedding the query
 - Two token outliers in the dense pipeline (96,680 and 290,971 tokens) are not explained; use medians for cost.
 - 21 paraphrases and 9 multi-article questions are a small sample.
 - Not yet done: chart on a real cluster (k3s or kind; the host has 4 GB of RAM and runs other services, so a cluster was not started), Grafana run, MCP tool test, README results update.
-- Licence for publication still to be chosen.
+- Licence: MIT (added).
