@@ -34,6 +34,20 @@
 {"id": "psd2-security-risk", "q": "What must payment service providers establish regarding operational and security risks?", "gold": ["PSD2:Art.95"], "kind": "regulation", "status": "checked"}
 {"id": "psd2-complaints", "q": "What procedures must Member States ensure for the settlement of disputes and complaints by payment service users?", "gold": ["PSD2:Art.99"], "kind": "regulation", "status": "checked"}
 {"id": "psd2-competent-authorities", "q": "Which authorities are designated as competent authorities for the authorisation and supervision of payment institutions?", "gold": ["PSD2:Art.22", "PSD2:Art.100"], "kind": "regulation", "status": "checked"}
+{"id": "news-mitie", "q": "To what percentage did JPMorgan increase its effective voting rights in Mitie Group PLC?", "gold": ["NEWS:142663842"], "kind": "news", "status": "checked"}
+{"id": "news-jpm-germany", "q": "How many clients and how much in deposits does JPMorgan Chase have in Germany?", "gold": ["NEWS:141211726"], "kind": "news", "status": "checked"}
+{"id": "news-jpm-dividend", "q": "How high is the quarterly dividend declared by JPMorgan Chase?", "gold": ["NEWS:139831743"], "kind": "news", "status": "checked"}
+{"id": "news-msft-dividend", "q": "How high is the quarterly dividend declared by Microsoft?", "gold": ["NEWS:135632276"], "kind": "news", "status": "checked"}
+{"id": "news-apple-eu-fine", "q": "How large is the antitrust fine Apple contests before the EU's second-highest court?", "gold": ["NEWS:140128171"], "kind": "news", "status": "checked"}
+{"id": "news-masimo", "q": "What did the US Supreme Court decide about the Apple-Masimo patent dispute?", "gold": ["NEWS:143886814"], "kind": "news", "status": "checked"}
+{"id": "news-watch-delay", "q": "Which Apple Watch AI features were postponed?", "gold": ["NEWS:144048677"], "kind": "news", "status": "checked"}
+{"id": "news-lithic", "q": "What does Lithic Strata integrate with for AI agent payments?", "gold": ["NEWS:139231112"], "kind": "news", "status": "checked"}
+{"id": "news-visa-philippines", "q": "By how much does Visa's Philippine solution center plan to increase its headcount?", "gold": ["NEWS:139481873"], "kind": "news", "status": "checked"}
+{"id": "news-chile", "q": "What fine is Chile's National Economic Prosecutor's Office seeking against Apple?", "gold": ["NEWS:132526166"], "kind": "news", "status": "checked"}
+{"id": "news-roblox", "q": "How did JPMorgan change its rating for Roblox?", "gold": ["NEWS:142191451"], "kind": "news", "status": "checked"}
+{"id": "news-ninth-circuit", "q": "What did the Ninth Circuit decide on Apple's request in the Apple Pay antitrust class action?", "gold": ["NEWS:135724331"], "kind": "news", "status": "checked"}
+{"id": "none-news-visa-dividend", "q": "How high is the quarterly dividend declared by Visa?", "gold": [], "kind": "news", "status": "checked", "expect_abstain": true}
+{"id": "none-news-tesla", "q": "What did Tesla announce about its robotaxi launch?", "gold": [], "kind": "news", "status": "checked", "expect_abstain": true}
 {"id": "none-euribor", "q": "What is the current Euribor 3-month rate?", "gold": [], "kind": "regulation", "status": "checked", "expect_abstain": true}
 {"id": "none-gdpr-fine", "q": "What is the maximum administrative fine under the GDPR?", "gold": [], "kind": "regulation", "status": "checked", "expect_abstain": true}
 {"id": "none-mifid-best-execution", "q": "What does MiFID II require for best execution of client orders?", "gold": [], "kind": "regulation", "status": "checked", "expect_abstain": true}

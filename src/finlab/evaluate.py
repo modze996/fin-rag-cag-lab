@@ -51,22 +51,31 @@ def judge(judge_llm, q: str, ans, by_id: dict) -> str:
     w = r.text.strip().lower().split()
     return w[0].strip(".*_`") if w else "unsupported"
 
-def run(pipelines: list[str], qs: list[dict], chunks, model, judge_model=None, k: int = 5) -> list[dict]:
+def run(pipelines: list[str], qs: list[dict], chunks, model, judge_model=None, k: int = 5, cache=None, repeats: int = 1) -> list[dict]:
     corpus_ids = {c.id for c in chunks}
     by_id = {c.id: c for c in chunks}
     rows = []
     for name in pipelines:
-        kw = {"k": k} if name != "cag" else {}
+        kw = {} if name == "cag" else {"k": 3 if name == "cagrag" else k}
+        if name in ("dense", "hybrid", "cagrag"):
+            kw["cache"] = cache
         p = build(name, [c for c in chunks if c.kind != "news"] if name == "cag" else chunks, model, **kw)
-        for q in qs:
+        for rep, q in [(r, q) for r in range(repeats) for q in qs]:
             t = time.perf_counter()
             a = p.answer(q["q"])
-            row = {"pipeline": name, "id": q["id"], "wall_s": time.perf_counter() - t, "answer": a.text, "cited": a.cited,
+            row = {"pipeline": name, "id": q["id"], "rep": rep, "kind": q.get("kind", "regulation"), "wall_s": time.perf_counter() - t, "answer": a.text, "cited": a.cited,
                    "tokens": a.reply.usage, "cost_usd": L.cost_usd(a.reply.usage), **score_one(q, a, corpus_ids)}
             if judge_model and not q.get("expect_abstain"):  # an abstention has nothing to be supported by
                 row["judge"] = judge(judge_model, q["q"], a, {**by_id, **{base_id(i): by_id[i] for i in by_id}})
             rows.append(row)
     return rows
+
+def summarize_by_kind(rows: list[dict]) -> str:
+    out = []
+    for kind in dict.fromkeys(r["kind"] for r in rows):
+        out.append(f"\n**{kind} questions**\n")
+        out.append(summarize([r for r in rows if r["kind"] == kind]))
+    return "\n".join(out)
 
 def summarize(rows: list[dict]) -> str:
     out = ["| pipeline | n | gold hit | retrieval hit | bad citations | abstain ok | judge supported | p50 s | p95 s | avg cost $ |", "|---|---|---|---|---|---|---|---|---|---|"]
@@ -84,14 +93,14 @@ def summarize(rows: list[dict]) -> str:
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--pipelines", default="rag,hybrid,cag")
+    ap.add_argument("--pipelines", default="rag,dense,hybrid,cag,cagrag")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--judge", action="store_true")
     ap.add_argument("--stub", action="store_true", help="offline run with a deterministic stub model (wiring check only)")
     ap.add_argument("--backend", default="cli", choices=["cli", "api"], help="cli: local `claude` login, api: Anthropic API with ANTHROPIC_API_KEY")
     ap.add_argument("--model", default="haiku")
     ap.add_argument("--judge-model", default="sonnet")
-    ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--repeats", type=int, default=1)
     ap.add_argument("--status", default="draft,checked,verified")
     a = ap.parse_args(argv)
     chunks = load()
@@ -105,11 +114,15 @@ def main(argv=None):
         return L.Stub() if a.stub else (L.ClaudeCLI(name) if a.backend == "cli" else L.Anthropic(name))
     model = make(a.model)
     judge_model = make(a.judge_model) if a.judge else None
-    rows = run(a.pipelines.split(","), qs, chunks, model, judge_model)
+    from .embed import load_cache
+    cache = None if a.stub else load_cache()
+    if not a.stub and cache is None and set(a.pipelines.split(",")) & {"dense", "hybrid", "cagrag"}:
+        raise SystemExit("No embedding cache: run `make embeddings` first (the hashed fallback is not a dense model).")
+    rows = run(a.pipelines.split(","), qs, chunks, model, judge_model, cache=cache, repeats=a.repeats)
     out = ROOT / "eval" / "runs"; out.mkdir(parents=True, exist_ok=True)
     f = out / f"run-{time.strftime('%Y%m%d-%H%M%S')}{'-stub' if a.stub else ''}.jsonl"
     f.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
-    print(summarize(rows)); print("\nrun file:", f)
+    print("**all questions**\n"); print(summarize(rows)); print(summarize_by_kind(rows)); print("\nrun file:", f)
 
 if __name__ == "__main__":
     main()

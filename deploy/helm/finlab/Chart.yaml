@@ -1,0 +1,5 @@
+apiVersion: v2
+name: finlab
+description: RAG/CAG question answering over financial regulation sources
+version: 0.1.0
+appVersion: "0.1.0"

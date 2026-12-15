@@ -1,7 +1,8 @@
-"""Retrievers without heavy dependencies. BM25 is pure Python; the dense retriever uses sentence-transformers when installed and falls back
-to hashed character n-gram vectors, so the tests and a first run need no model download. Hybrid fuses both with reciprocal rank fusion."""
+"""Retrievers without heavy dependencies. BM25 is pure Python; the dense retriever reads real model vectors from the cache built by finlab.embed and falls
+back to hashed character n-gram vectors (tests only). Hybrid fuses both with reciprocal rank fusion."""
 import math
 import re
+import zlib
 from collections import Counter, defaultdict
 
 from .corpus import Chunk
@@ -35,36 +36,38 @@ class BM25:
         return sorted(scores, key=lambda x: -x[1])[:k]
 
 class Dense:
-    def __init__(self, chunks: list[Chunk], model: str | None = "sentence-transformers/all-MiniLM-L6-v2"):
-        self.chunks = chunks
-        self._st = None
-        if model:
-            try:
-                from sentence_transformers import SentenceTransformer
-                self._st = SentenceTransformer(model)
-            except Exception:
-                self._st = None
-        self.vecs = [self._embed(c.title + " " + c.text) for c in chunks]
+    """Dense retrieval. With the embedding cache from finlab.embed (real model vectors) it needs no ML dependency; without it, it falls
+    back to hashed character n-gram vectors (useful for tests, NOT a dense model, `backend` tells which one is active)."""
+    def __init__(self, chunks: list[Chunk], cache: dict | None = None, embedder=None):
+        self.chunks, self.cache, self.embedder = chunks, cache, embedder   # embedder(query) -> vector, for live queries (service)
+        if cache:
+            self.vecs = [cache["chunks"][c.id] for c in chunks]      # a missing id means the cache is stale: fail loudly
+        else:
+            self.vecs = [self._hash(c.title + " " + c.text) for c in chunks]
 
     @property
     def backend(self) -> str:
-        return "sentence-transformers" if self._st else "hashed-ngrams"
+        return self.cache["model"] if self.cache else "hashed-ngrams"
 
-    def _embed(self, text: str):
-        if self._st:
-            v = self._st.encode(text[:2000], normalize_embeddings=True)
-            return {i: float(x) for i, x in enumerate(v) if x}
+    @staticmethod
+    def _hash(text: str) -> dict[int, float]:
         v: dict[int, float] = defaultdict(float)
         t = " ".join(tokenize(text))[:4000]
         for n in (3, 4):
             for i in range(len(t) - n + 1):
-                v[hash(t[i:i + n]) % 8192] += 1.0
+                v[zlib.crc32(t[i:i + n].encode()) % 8192] += 1.0
         norm = math.sqrt(sum(x * x for x in v.values())) or 1.0
         return {k: x / norm for k, x in v.items()}
 
     def search(self, query: str, k: int = 5) -> list[tuple[Chunk, float]]:
-        q = self._embed(query)
-        sc = [(c, sum(x * v.get(i, 0.0) for i, x in q.items())) for c, v in zip(self.chunks, self.vecs)]
+        if self.cache:
+            q = self.cache["queries"].get(query) or (self.embedder(query) if self.embedder else None)
+            if q is None:
+                raise KeyError(f"query not in the embedding cache: {query!r} (run `make embeddings`)")
+            sc = [(c, sum(a * b for a, b in zip(q, v))) for c, v in zip(self.chunks, self.vecs)]
+        else:
+            qv = self._hash(query)
+            sc = [(c, sum(x * v.get(i, 0.0) for i, x in qv.items())) for c, v in zip(self.chunks, self.vecs)]
         return sorted([s for s in sc if s[1] > 0], key=lambda x: -x[1])[:k]
 
 def rrf(rankings: list[list[Chunk]], k: int = 5, c: int = 60) -> list[Chunk]:
@@ -78,8 +81,8 @@ def rrf(rankings: list[list[Chunk]], k: int = 5, c: int = 60) -> list[Chunk]:
     return [by_id[i] for i, _ in sorted(score.items(), key=lambda x: -x[1])[:k]]
 
 class Hybrid:
-    def __init__(self, chunks: list[Chunk], dense_model: str | None = "sentence-transformers/all-MiniLM-L6-v2"):
-        self.bm25, self.dense = BM25(chunks), Dense(chunks, dense_model)
+    def __init__(self, chunks: list[Chunk], cache: dict | None = None, embedder=None):
+        self.bm25, self.dense = BM25(chunks), Dense(chunks, cache, embedder)
 
     def search(self, query: str, k: int = 5) -> list[Chunk]:
         pool = max(k * 3, 10)

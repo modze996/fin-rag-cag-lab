@@ -1,14 +1,16 @@
-"""Three ways to answer from a corpus:
+"""Ways to answer from a corpus:
  rag     retrieve top-k chunks (BM25), put only those in the prompt
+ dense   retrieve top-k chunks (embedding similarity), put only those in the prompt
  hybrid  retrieve top-k chunks (BM25 + dense, fused), put only those in the prompt
- cag     put the whole stable corpus into a cached system block, no retrieval
+ cag     put the whole stable corpus into a cached system block, no retrieval (news is not stable and is left out)
+ cagrag  stable corpus cached as in cag, news retrieved per question (hybrid) and added to the user turn
 Every answer must cite chunk ids in square brackets, or say NOT FOUND IN SOURCES."""
 import re
 from dataclasses import dataclass, field
 
 from .corpus import Chunk, base_id
 from .llm import Reply
-from .retrieval import BM25, Hybrid
+from .retrieval import BM25, Dense, Hybrid
 
 SYSTEM = ("You answer questions about financial regulation and market news using ONLY the sources provided. "
           "Cite the sources you rely on by their id in square brackets, for example [DORA:Art.19]. "
@@ -51,11 +53,19 @@ class RAG:
 
 class HybridRAG(RAG):
     name = "hybrid"
-    def __init__(self, chunks: list[Chunk], llm, k: int = 5, dense_model: str | None = None):
-        self.index, self.llm, self.k = Hybrid(chunks, dense_model), llm, k
+    def __init__(self, chunks: list[Chunk], llm, k: int = 5, cache: dict | None = None, embedder=None):
+        self.index, self.llm, self.k = Hybrid(chunks, cache, embedder), llm, k
 
     def retrieve(self, q: str) -> list[Chunk]:
         return self.index.search(q, self.k)
+
+class DenseRAG(RAG):
+    name = "dense"
+    def __init__(self, chunks: list[Chunk], llm, k: int = 5, cache: dict | None = None, embedder=None):
+        self.index, self.llm, self.k = Dense(chunks, cache, embedder), llm, k
+
+    def retrieve(self, q: str) -> list[Chunk]:
+        return [c for c, _ in self.index.search(q, self.k)]
 
 class CAG:
     name = "cag"
@@ -67,7 +77,24 @@ class CAG:
         r = self.llm.ask(SYSTEM, f"QUESTION: {q}", cached_context=self.context)
         return Answer(r.text, cited_ids(r.text), [c.id for c in self.chunks], r)
 
+class CAGRAG:
+    """Stable sources (regulation, filings) sit in the cached block, volatile sources (news) are retrieved per question (hybrid)."""
+    name = "cagrag"
+    def __init__(self, chunks: list[Chunk], llm, k: int = 3, cache: dict | None = None, embedder=None):
+        stable = [c for c in chunks if c.kind != "news"]
+        self.llm, self.k = llm, k
+        self.context = "SOURCES (stable):\n" + "\n\n".join(c.render() for c in stable)
+        self.stable_ids = [c.id for c in stable]
+        news = [c for c in chunks if c.kind == "news"]
+        self.index = Hybrid(news, cache, embedder) if news else None
+
+    def answer(self, q: str) -> Answer:
+        fresh = self.index.search(q, self.k) if self.index else []
+        body = "\n\n".join(c.render() for c in fresh) or "(no recent sources found)"
+        r = self.llm.ask(SYSTEM, f"RECENT SOURCES (retrieved):\n{body}\n\nQUESTION: {q}", cached_context=self.context)
+        return Answer(r.text, cited_ids(r.text), self.stable_ids + [c.id for c in fresh], r)
+
 def build(name: str, chunks: list[Chunk], llm, **kw):
-    return {"rag": RAG, "hybrid": HybridRAG, "cag": CAG}[name](chunks, llm, **kw)
+    return {"rag": RAG, "dense": DenseRAG, "hybrid": HybridRAG, "cag": CAG, "cagrag": CAGRAG}[name](chunks, llm, **kw)
 
 __all__ = ["RAG", "HybridRAG", "CAG", "Answer", "cited_ids", "build", "base_id"]

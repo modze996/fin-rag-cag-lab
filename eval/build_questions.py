@@ -46,6 +46,22 @@ Q = [
  ("psd2-security-risk", "What must payment service providers establish regarding operational and security risks?", ["PSD2:Art.95"], r"operational and security risks"),
  ("psd2-complaints", "What procedures must Member States ensure for the settlement of disputes and complaints by payment service users?", ["PSD2:Art.99"], r"complaint"),
  ("psd2-competent-authorities", "Which authorities are designated as competent authorities for the authorisation and supervision of payment institutions?", ["PSD2:Art.22", "PSD2:Art.100"], r"competent authorit"),
+
+ # volatile news (bound to the snapshot fetched on 2026-12-14; refetching changes the corpus and invalidates these)
+ ("news-mitie", "To what percentage did JPMorgan increase its effective voting rights in Mitie Group PLC?", ["NEWS:142663842"], r"8\.64"),
+ ("news-jpm-germany", "How many clients and how much in deposits does JPMorgan Chase have in Germany?", ["NEWS:141211726"], r"400,000"),
+ ("news-jpm-dividend", "How high is the quarterly dividend declared by JPMorgan Chase?", ["NEWS:139831743"], r"1\.65"),
+ ("news-msft-dividend", "How high is the quarterly dividend declared by Microsoft?", ["NEWS:135632276"], r"0\.98"),
+ ("news-apple-eu-fine", "How large is the antitrust fine Apple contests before the EU's second-highest court?", ["NEWS:140128171"], r"1\.84"),
+ ("news-masimo", "What did the US Supreme Court decide about the Apple-Masimo patent dispute?", ["NEWS:143886814"], r"declined"),
+ ("news-watch-delay", "Which Apple Watch AI features were postponed?", ["NEWS:144048677"], r"Siri Recap"),
+ ("news-lithic", "What does Lithic Strata integrate with for AI agent payments?", ["NEWS:139231112"], r"Visa Intelligent Commerce"),
+ ("news-visa-philippines", "By how much does Visa's Philippine solution center plan to increase its headcount?", ["NEWS:139481873"], r"40 percent"),
+ ("news-chile", "What fine is Chile's National Economic Prosecutor's Office seeking against Apple?", ["NEWS:132526166"], r"80 million"),
+ ("news-roblox", "How did JPMorgan change its rating for Roblox?", ["NEWS:142191451"], r"Buy"),
+ ("news-ninth-circuit", "What did the Ninth Circuit decide on Apple's request in the Apple Pay antitrust class action?", ["NEWS:135724331"], r"denied"),
+ ("none-news-visa-dividend", "How high is the quarterly dividend declared by Visa?", [], None),
+ ("none-news-tesla", "What did Tesla announce about its robotaxi launch?", [], None),
  # unanswerable from the corpus
  ("none-euribor", "What is the current Euribor 3-month rate?", [], None),
  ("none-gdpr-fine", "What is the maximum administrative fine under the GDPR?", [], None),
@@ -71,7 +87,7 @@ def main():
                 bad.append(f"{qid}: gold missing in corpus {missing}"); status = "draft"
             elif ev and not re.search(ev, text, re.I):
                 bad.append(f"{qid}: evidence /{ev}/ not found in {gold}"); status = "draft"
-        row = {"id": qid, "q": q, "gold": gold, "kind": "regulation", "status": status}
+        row = {"id": qid, "q": q, "gold": gold, "kind": "news" if any(g.startswith("NEWS:") for g in gold) or qid.startswith("none-news") else "regulation", "status": status}
         if not gold:
             row["expect_abstain"] = True
         rows.append(row)

@@ -62,14 +62,31 @@ docs/adr/                   decisions
 tests/                      offline unit tests
 ```
 
-## First measurement (one run, not yet a conclusion)
+## Measurement (3 repeats, 55 questions)
 
-Model `haiku` via the local `claude` CLI, judge `sonnet`, 41 questions (5 unanswerable), all with status `checked` (evidence found in the corpus by a script, not yet reviewed by a person). One repeat only, so differences of a few points are noise.
+Answer model `haiku` and judge `sonnet`, both via the local `claude` CLI (real token usage and cost). 55 questions (14 about news, 7 that the sources cannot answer), 3 repeats = 165 answers per pipeline. All questions have status `checked` (an evidence pattern was found in the gold article by a script), none is `verified` by a person yet. The news questions are bound to the snapshot of 2026-12-14. Embeddings: `BAAI/bge-small-en-v1.5` (chunks cut at 256 tokens). The judge is one model and was not spot-checked, so treat the `judge supported` column as relative, not absolute.
 
-| pipeline | gold cited | retrieval hit | bad citations | abstain ok | judge: supported / partial / unsupported (36 answerable) | avg cost $ |
+Pipelines: `rag` = BM25, `dense` = embeddings only, `hybrid` = BM25 + dense with reciprocal rank fusion, `cag` = the whole stable corpus (DORA, PSD2, about 120k tokens) in a cached system block, `cagrag` = the same cached block plus hybrid retrieval over news.
+
+| pipeline | gold cited | retrieval hit | abstain ok | judge supported | p50 s | avg cost $ |
 |---|---|---|---|---|---|---|
-| rag (BM25) | 0.89 | 0.92 | 0 | 0.93 | 22 / 10 / 4 | 0.0016 |
-| hybrid | 0.86 | 0.89 | 0 | 0.90 | 22 / 10 / 4 | 0.0016 |
-| cag (whole corpus, ~120k tokens cached) | 0.94 | 1.00 | 0 | 0.98 | 16 / 14 / 6 | 0.0087 |
+| rag | 0.92 | 0.94 | 0.95 | 0.72 | 3.2 | 0.0011 |
+| dense | 0.95 | 0.96 | 0.98 | 0.72 | 3.4 | 0.0009 |
+| hybrid | 0.97 | 1.00 | 1.00 | 0.71 | 3.4 | 0.0033 |
+| cag | 0.72 | 0.75 | 0.78 | 0.38 | 3.4 | 0.0098 |
+| cagrag | 0.97 | 1.00 | 0.99 | 0.58 | 3.3 | 0.0091 |
 
-Reading: CAG finds and cites the right article most often but produces more answers the judge rates only partial or unsupported, at about five times the cost per question even with the prompt cache (the first call writes the cache for about 0.12 $). Hybrid brings nothing over BM25 here, and the dense part is only the hashed n-gram fallback, so this says little about real embeddings. Next: three repeats, review of the gold answers, and checking whether the judge is too strict.
+Regulation questions only: gold cited rag 0.90, dense 0.94, hybrid 0.96, cag 0.95, cagrag 0.95; judge supported 0.62 / 0.62 / 0.61 / 0.47 / 0.48. News questions: rag, dense and hybrid reach 1.00 on both gold and judge; `cag` cannot see news by construction (0.00, it correctly answers NOT FOUND); `cagrag` 1.00 gold, 0.89 judge.
+
+Reading, with the caveats above:
+- For these question types, lexical and dense retrieval are close, and hybrid is best by a small margin (0.97 vs 0.92 for BM25 alone). Three repeats show a spread of 2 to 3 answers out of 55 per pipeline, so differences of a few points are noise; only the BM25 vs hybrid and the CAG gaps are larger than that.
+- CAG cites the right article as often as the retrieval pipelines on regulation questions, but the judge rates its answers as fully supported less often (0.47 vs 0.61) and it costs about eight times more per question, even with the prompt cache. It cannot handle volatile sources at all.
+- CAG + RAG is the only design that covers both stable and volatile sources, at the CAG price.
+- Hybrid used about 3.5 times more input tokens than BM25 per question (retrieved articles are longer), which explains its higher cost. Not investigated further.
+- Open: gold answers are not reviewed by a person; one judge model; small question set; no test for multi-article questions or for sources that contradict each other.
+
+## Service
+
+`make embeddings` builds the dense vectors in a container. `docker build -f Dockerfile.service -t finlab:0.1.0 .` builds the service image (it needs `data/corpus.jsonl` and `data/embeddings.json`, which are not in git; the embedding model is baked in). Endpoints: `GET /health`, `GET /metrics` (Prometheus), `POST /ask`. `python -m finlab.service mcp` starts an MCP server with the tool `ask_sources`. Without an API key the service runs with the stub backend (`FINLAB_BACKEND=stub`) which returns placeholder answers; use `api` with `ANTHROPIC_API_KEY`. Helm chart in `deploy/helm/finlab`, CI in `.github/workflows/ci.yml`. Tracing: set `OTEL_EXPORTER_OTLP_ENDPOINT`.
+
+Not yet done: running the chart on k3s/kind, a load test, dashboards, tests of the MCP tool.

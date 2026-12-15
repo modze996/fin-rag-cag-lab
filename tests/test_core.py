@@ -18,7 +18,7 @@ class Core(unittest.TestCase):
         self.assertEqual(BM25(CH).search("report incident authority", 1)[0][0].id, "X:Art.1")
 
     def test_dense_fallback_works_without_models(self):
-        top = Dense(CH, model=None).search("penetration testing every three years", 1)[0][0]
+        top = Dense(CH).search("penetration testing every three years", 1)[0][0]
         self.assertEqual(top.id, "X:Art.2")
 
     def test_rrf_prefers_items_ranked_high_in_both_lists(self):
