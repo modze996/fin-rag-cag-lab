@@ -41,6 +41,8 @@ def score_one(q: dict, ans, corpus_ids: set[str]) -> dict:
     return {
         "gold_hit": bool(gold & cited) if gold else None,
         "retrieval_hit": bool(gold & retrieved) if gold else None,
+        "gold_all": bool(gold <= cited) if gold else None,            # every needed article cited (matters for multi-article questions)
+        "retrieval_all": bool(gold <= retrieved) if gold else None,
         "bad_citations": sorted(c for c in cited if c not in have),
         "abstain_ok": ans.abstained == expect_abstain,
     }
@@ -63,7 +65,7 @@ def run(pipelines: list[str], qs: list[dict], chunks, model, judge_model=None, k
         for rep, q in [(r, q) for r in range(repeats) for q in qs]:
             t = time.perf_counter()
             a = p.answer(q["q"])
-            row = {"pipeline": name, "id": q["id"], "rep": rep, "kind": q.get("kind", "regulation"), "wall_s": time.perf_counter() - t, "answer": a.text, "cited": a.cited,
+            row = {"pipeline": name, "id": q["id"], "rep": rep, "kind": q.get("kind", "regulation"), "type": q.get("type", "single"), "wall_s": time.perf_counter() - t, "answer": a.text, "cited": a.cited,
                    "tokens": a.reply.usage, "cost_usd": L.cost_usd(a.reply.usage), **score_one(q, a, corpus_ids)}
             if judge_model and not q.get("expect_abstain"):  # an abstention has nothing to be supported by
                 row["judge"] = judge(judge_model, q["q"], a, {**by_id, **{base_id(i): by_id[i] for i in by_id}})
@@ -72,13 +74,13 @@ def run(pipelines: list[str], qs: list[dict], chunks, model, judge_model=None, k
 
 def summarize_by_kind(rows: list[dict]) -> str:
     out = []
-    for kind in dict.fromkeys(r["kind"] for r in rows):
-        out.append(f"\n**{kind} questions**\n")
-        out.append(summarize([r for r in rows if r["kind"] == kind]))
+    for kind in dict.fromkeys((r["kind"], r["type"]) for r in rows):
+        out.append(f"\n**{kind[0]} / {kind[1]} questions**\n")
+        out.append(summarize([r for r in rows if (r["kind"], r["type"]) == kind]))
     return "\n".join(out)
 
 def summarize(rows: list[dict]) -> str:
-    out = ["| pipeline | n | gold hit | retrieval hit | bad citations | abstain ok | judge supported | p50 s | p95 s | avg cost $ |", "|---|---|---|---|---|---|---|---|---|---|"]
+    out = ["| pipeline | n | gold hit | gold all | retrieval hit | retrieval all | bad citations | abstain ok | judge supported | p50 s | p95 s | avg cost $ |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for name in dict.fromkeys(r["pipeline"] for r in rows):
         rs = [r for r in rows if r["pipeline"] == name]
         def frac(key):
@@ -87,7 +89,7 @@ def summarize(rows: list[dict]) -> str:
         sup = [r["judge"] == "supported" for r in rs if "judge" in r]
         lat = sorted(r["wall_s"] for r in rs)
         p95 = lat[min(len(lat) - 1, int(0.95 * len(lat)))]
-        out.append(f"| {name} | {len(rs)} | {frac('gold_hit')} | {frac('retrieval_hit')} | {sum(len(r['bad_citations']) for r in rs)} | {frac('abstain_ok')} | "
+        out.append(f"| {name} | {len(rs)} | {frac('gold_hit')} | {frac('gold_all')} | {frac('retrieval_hit')} | {frac('retrieval_all')} | {sum(len(r['bad_citations']) for r in rs)} | {frac('abstain_ok')} | "
                    f"{(f'{sum(sup) / len(sup):.2f}' if sup else '-')} | {statistics.median(lat):.2f} | {p95:.2f} | {statistics.mean(r['cost_usd'] for r in rs):.4f} |")
     return "\n".join(out)
 

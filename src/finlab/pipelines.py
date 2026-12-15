@@ -37,6 +37,22 @@ def cited_ids(text: str) -> list[str]:
                 ids.append(p)
     return list(dict.fromkeys(ids))
 
+BUDGET = 8000   # characters of retrieved text per question (about 2000 tokens), the same for every retrieval pipeline
+
+def fit(chunks: list[Chunk], budget: int = BUDGET) -> list[Chunk]:
+    """Keep chunks in rank order while they fit the budget; the first one is cut if it alone is too long. Makes the cost of
+    retrieval pipelines comparable (a method that retrieves longer articles no longer pays for it in tokens)."""
+    out, used = [], 0
+    for c in chunks:
+        n = len(c.render())
+        if out and used + n > budget:
+            continue
+        if not out and n > budget:
+            c = Chunk(c.id, c.doc, c.title, c.text[:max(0, budget - len(c.title) - len(c.id) - 8)], c.kind)
+            n = len(c.render())
+        out.append(c); used += n
+    return out
+
 class RAG:
     name = "rag"
     def __init__(self, chunks: list[Chunk], llm, k: int = 5):
@@ -46,7 +62,7 @@ class RAG:
         return [c for c, _ in self.index.search(q, self.k)]
 
     def answer(self, q: str) -> Answer:
-        ctx = self.retrieve(q)
+        ctx = fit(self.retrieve(q))
         body = "\n\n".join(c.render() for c in ctx) or "(no sources found)"
         r = self.llm.ask(SYSTEM, f"SOURCES:\n{body}\n\nQUESTION: {q}")
         return Answer(r.text, cited_ids(r.text), [c.id for c in ctx], r)
@@ -89,7 +105,7 @@ class CAGRAG:
         self.index = Hybrid(news, cache, embedder) if news else None
 
     def answer(self, q: str) -> Answer:
-        fresh = self.index.search(q, self.k) if self.index else []
+        fresh = fit(self.index.search(q, self.k)) if self.index else []
         body = "\n\n".join(c.render() for c in fresh) or "(no recent sources found)"
         r = self.llm.ask(SYSTEM, f"RECENT SOURCES (retrieved):\n{body}\n\nQUESTION: {q}", cached_context=self.context)
         return Answer(r.text, cited_ids(r.text), self.stable_ids + [c.id for c in fresh], r)

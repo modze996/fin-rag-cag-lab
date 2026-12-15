@@ -62,6 +62,39 @@ Q = [
  ("news-ninth-circuit", "What did the Ninth Circuit decide on Apple's request in the Apple Pay antitrust class action?", ["NEWS:135724331"], r"denied"),
  ("none-news-visa-dividend", "How high is the quarterly dividend declared by Visa?", [], None),
  ("none-news-tesla", "What did Tesla announce about its robotaxi launch?", [], None),
+
+ # paraphrases of earlier questions: same gold, wording avoids the terms of the article (tests semantic matching)
+ ("dora-incident-reporting-para", "If something goes badly wrong with our IT systems, when do we have to tell the regulator?", ["DORA:Art.19"], r"major ICT-related incidents"),
+ ("dora-tlpt-frequency-para", "How regularly do banks have to let ethical hackers attack their live systems as a test?", ["DORA:Art.26"], r"at least every 3 years"),
+ ("dora-third-party-exit-para", "What plans must exist so that a firm can stop using a cloud or IT outsourcing provider without chaos?", ["DORA:Art.28", "DORA:Art.30"], r"exit"),
+ ("dora-application-date-para", "Since when are the new digital resilience rules in force for financial firms?", ["DORA:Art.64"], r"17 January 2025"),
+ ("dora-backup-para", "Do financial firms have to keep copies of their data and be able to restore systems after a failure?", ["DORA:Art.12"], r"backup"),
+ ("dora-info-sharing-para", "Are firms allowed to warn each other about hackers and attack methods?", ["DORA:Art.45"], r"cyber threat information"),
+ ("dora-management-body-para", "Who at the top of the company is answerable when IT security fails?", ["DORA:Art.5"], r"management body"),
+ ("dora-register-para", "What list of outsourcing contracts has to be kept up to date and shown to the supervisor?", ["DORA:Art.28"], r"register of information"),
+ ("dora-critical-tpp-para", "How does the EU decide that an IT service provider is so important that it gets special oversight?", ["DORA:Art.31"], r"critical"),
+ ("psd2-sca-para", "In which situations must a customer prove who they are with two separate factors when paying?", ["PSD2:Art.97"], r"strong customer authentication"),
+ ("psd2-unauthorised-liability-para", "If my bank card is stolen and used before I report it, how much of the loss do I have to pay myself?", ["PSD2:Art.74"], r"EUR 50"),
+ ("psd2-refund-unauthorised-para", "After a payment I never approved, how quickly must the bank give me my money back?", ["PSD2:Art.73"], r"end of the following business day"),
+ ("psd2-refund-payee-para", "How long do I have to ask for my money back after a direct debit that the merchant started?", ["PSD2:Art.77"], r"8 weeks"),
+ ("psd2-notification-13m-para", "How late can a customer still complain about a wrong or unapproved payment?", ["PSD2:Art.71"], r"13 months"),
+ ("psd2-initial-capital-pisp-para", "What minimum own funds does a company need to start a service that triggers payments from someone else's bank account?", ["PSD2:Art.7"], r"EUR 50"),
+ ("psd2-incident-reporting-para", "What should a payment company do after a serious technical or security failure?", ["PSD2:Art.96"], r"major operational or security incident"),
+ ("psd2-execution-time-para", "How fast must a euro payment inside the EU arrive at the recipient's bank?", ["PSD2:Art.83"], r"end of the following business day"),
+ ("psd2-surcharging-para", "Can a shop add a fee when I pay by card?", ["PSD2:Art.62"], r"surcharge|request charges|reduction"),
+ ("psd2-safeguarding-para", "How does a payment company have to protect customer money so it is not lost if the company fails?", ["PSD2:Art.10"], r"safeguard"),
+ ("psd2-aisp-para", "What are the rules for apps that show a customer all their bank accounts in one place?", ["PSD2:Art.67"], r"account information"),
+ ("psd2-complaints-para", "Where can customers turn if they are unhappy with their payment provider?", ["PSD2:Art.99"], r"complaint"),
+ # questions that need more than one article (gold = every article that is needed)
+ ("multi-incident-dora-psd2", "Which incident reporting duties does a payment service provider that is also a financial entity face under DORA and under PSD2?", ["DORA:Art.19", "PSD2:Art.96"], [r"major ICT-related incidents", r"major operational or security incident"]),
+ ("multi-risk-dora-psd2", "How do DORA and PSD2 each require ICT or operational risk to be managed?", ["DORA:Art.6", "PSD2:Art.95"], [r"ICT risk management framework", r"operational and security risks"]),
+ ("multi-unauthorised-refund-liability", "After an unauthorised card payment, how quickly must the provider refund the payer and what is the payer's maximum liability if the card was lost?", ["PSD2:Art.73", "PSD2:Art.74"], [r"following business day", r"EUR 50"]),
+ ("multi-time-limits-psd2", "What time limits apply for notifying an unauthorised transaction and for requesting a refund of a payee-initiated transaction?", ["PSD2:Art.71", "PSD2:Art.77"], [r"13 months", r"8 weeks"]),
+ ("multi-register-contract-dora", "What must a financial entity record about its ICT third-party arrangements and what must the contracts contain?", ["DORA:Art.28", "DORA:Art.30"], [r"register of information", r"contractual"]),
+ ("multi-testing-dora", "How do the general resilience testing programme and threat-led penetration testing relate and how often is the latter required?", ["DORA:Art.24", "DORA:Art.26"], [r"testing", r"at least every 3 years"]),
+ ("multi-sca-liability", "What happens to the payer's liability for unauthorised payments if the provider does not require strong customer authentication?", ["PSD2:Art.74", "PSD2:Art.97"], [r"does not require strong customer authentication", r"strong customer authentication"]),
+ ("multi-capital-safeguarding", "What minimum capital must a payment institution hold and how must it protect the funds it receives from users?", ["PSD2:Art.7", "PSD2:Art.10"], [r"EUR 20", r"safeguard"]),
+ ("multi-incident-process-dora", "What do the DORA rules require for managing, classifying and reporting ICT-related incidents?", ["DORA:Art.17", "DORA:Art.18", "DORA:Art.19"], [r"incident management process", r"clients|transactions|duration", r"major ICT-related incidents"]),
  # unanswerable from the corpus
  ("none-euribor", "What is the current Euribor 3-month rate?", [], None),
  ("none-gdpr-fine", "What is the maximum administrative fine under the GDPR?", [], None),
@@ -82,12 +115,16 @@ def main():
         status = "checked"
         if gold:
             missing = [g for g in gold if g not in by]
-            text = " ".join(c.text + " " + c.title for g in gold for c in by.get(g, []))
             if missing:
                 bad.append(f"{qid}: gold missing in corpus {missing}"); status = "draft"
-            elif ev and not re.search(ev, text, re.I):
-                bad.append(f"{qid}: evidence /{ev}/ not found in {gold}"); status = "draft"
-        row = {"id": qid, "q": q, "gold": gold, "kind": "news" if any(g.startswith("NEWS:") for g in gold) or qid.startswith("none-news") else "regulation", "status": status}
+            elif ev:
+                pats = ev if isinstance(ev, list) else [ev]
+                for i, pat in enumerate(pats):
+                    scope = [gold[i]] if len(pats) == len(gold) and len(pats) > 1 else gold   # one pattern per gold article when lists are given
+                    text = " ".join(c.text + " " + c.title for g in scope for c in by[g])
+                    if not re.search(pat, text, re.I):
+                        bad.append(f"{qid}: evidence /{pat}/ not found in {scope}"); status = "draft"
+        row = {"id": qid, "q": q, "gold": gold, "type": "multi" if len(gold) > 1 and qid.startswith("multi") else ("paraphrase" if qid.endswith("-para") else "single"), "kind": "news" if any(g.startswith("NEWS:") for g in gold) or qid.startswith("none-news") else "regulation", "status": status}
         if not gold:
             row["expect_abstain"] = True
         rows.append(row)

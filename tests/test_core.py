@@ -61,5 +61,21 @@ class Core(unittest.TestCase):
         self.assertIn("Subject matter", got["T:Art.1"].title)
         self.assertIn("lays down rules", got["T:Art.1"].text)
 
+class Budget(unittest.TestCase):
+    def test_fit_keeps_rank_order_and_budget(self):
+        from finlab.corpus import Chunk
+        from finlab.pipelines import fit
+        cs = [Chunk(f"X:{i}", "X", "t", "a" * n, "regulation") for i, n in enumerate([300, 900, 200, 50])]
+        out = fit(cs, 600)
+        self.assertEqual([c.id for c in out], ["X:0", "X:2", "X:3"])   # the 900-char chunk does not fit and is skipped
+        self.assertLessEqual(sum(len(c.render()) for c in out), 600)
+
+    def test_fit_cuts_a_single_oversized_chunk(self):
+        from finlab.corpus import Chunk
+        from finlab.pipelines import fit
+        out = fit([Chunk("X:1", "X", "t", "a" * 5000, "regulation")], 1000)
+        self.assertEqual(len(out), 1)
+        self.assertLessEqual(len(out[0].render()), 1000)
+
 if __name__ == "__main__":
     unittest.main()
