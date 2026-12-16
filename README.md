@@ -13,7 +13,7 @@ All numbers come from one run (2026-12-15, answer model `haiku`, 3 repeats per q
 - **Hybrid (BM25 + dense) is the best retrieval pipeline only when the question is close to the article text** (0.98 on single-article questions). On paraphrases it is worse than dense alone (0.38 vs 0.62): rank fusion dilutes good dense hits with poor BM25 hits.
 - **CAG is the most robust on paraphrases and multi-article questions** (0.89 and 0.85 of all needed articles), but it puts about 121,000 tokens into every prompt (about 40 times a retrieval pipeline), costs roughly ten times more per answer even with the prompt cache, and cannot see volatile sources at all.
 - **CAG + RAG is the only design that covers both stable and volatile sources.** It inherits the CAG price.
-- **The LLM judge is not usable for this comparison yet.** It rates correct CAG answers as only "partial" when they add details from articles they do not cite. Treat the judge column as noise until a human review has been done.
+- **The LLM judge is noisy.** It often rates correct CAG answers as only "partial". A blind review of 20 answers by a second model (Codex) agreed with the simple gold-article metric in every case and with the judge in 14 of 18. It also found that some CAG answers cite the right article but give wrong paragraph numbers. Use `gold hit` as the main metric.
 - **Limits:** the sample is small (21 paraphrases, 9 multi-article questions), gold answers were checked by a script and not yet verified by a person, one answer model, one corpus snapshot.
 
 ## Pipelines
@@ -104,7 +104,7 @@ Mean cost for `dense` is inflated by two unexplained token outliers (96,680 and 
 ### What these numbers do not show
 
 - **Gold answers are not verified by a person** (status `checked`). A wrong gold article would count against a correct answer.
-- **The judge is unreliable here.** Supported shares (single-article: BM25 0.55, dense 0.72, hybrid 0.69, CAG 0.49, CAG + RAG 0.44) rank CAG last although it cites the right article most often. Reading three cases showed correct CAG answers rated "partial" because they added details from articles they did not cite. A manual review of 20 sampled answers is prepared and decides whether the judge column is kept.
+- **The judge is noisy.** Supported shares (single-article: BM25 0.55, dense 0.72, hybrid 0.69, CAG 0.49, CAG + RAG 0.44) rank CAG last although it cites the right article most often. A blind second-model review of 20 sampled answers ([docs/codex-review.md](docs/codex-review.md)) disagreed with the Sonnet judge in 4 of 18 cases, in both directions, and agreed with the `gold hit` metric in all 18. Use `gold hit` as the main metric and the judge column only as a rough hint.
 - **Small subsets:** 21 paraphrases and 9 multi-article questions; three repeats show a spread of a few answers per pipeline, so differences of a few points are noise. Only the large gaps (BM25 on paraphrases, CAG on news, token counts) are safe to read.
 - **One answer model** (haiku), one snapshot of the news, one language (English texts).
 - Dense retrieval sees only the first 256 tokens of each article (memory limit of the build host), which probably hurts long articles.
@@ -153,7 +153,7 @@ Docker: `docker compose run --rm eval` (the key is taken from your shell environ
 
 ## Roadmap
 
-1. Human review of the gold articles (`checked` to `verified`) and of a sample of answers; decide about the judge.
+1. Human review of the gold articles (`checked` to `verified`) and of the disagreement cases between the judge and the second-model review; a per-claim citation check for CAG answers.
 2. More paraphrase and multi-article questions; numeric-exactness questions on 10-K sections.
 3. Weighted fusion and a re-ranker for the hybrid pipeline; embeddings with longer input.
 4. Run the chart on a real cluster (k3s or kind); open the Grafana dashboard; test the MCP tool.

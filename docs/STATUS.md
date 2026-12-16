@@ -35,7 +35,7 @@ The LLM judge is not usable for this comparison yet: it rates correct CAG answer
 Hybrid saturates at about 21 requests per second on one CPU (embedding the query and scoring all chunks in pure Python); memory stayed near 310 MB. A real answer takes 3 to 8 seconds from the language model, so the service is not the bottleneck. No errors in 720 requests per pipeline.
 
 ## Open
-- Human review of 20 sampled answers (`eval/runs/review.md`, not committed) to decide whether the judge column is kept.
+- Second-model review of 20 sampled answers done (`docs/codex-review.md`); the judge column is kept only as a rough hint. A human look at the 4 disagreement cases is still open.
 - Gold answers are `checked` by script, none is `verified` by a person.
 - Two token outliers in the dense pipeline (96,680 and 290,971 tokens) are not explained; use medians for cost.
 - 21 paraphrases and 9 multi-article questions are a small sample.
