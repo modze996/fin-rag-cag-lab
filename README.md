@@ -180,3 +180,5 @@ tests/                      offline unit tests
 ## Licence
 
 MIT, see `LICENSE`. This covers the code only. The regulation texts and news items fetched into `data/` keep their own terms.
+
+[![M8ven Score](https://m8ven.ai/badge/mcp/modze996-fin-rag-cag-lab-keweat?v=a7cecbd6341b26b9a94241e02c1239d9)](https://m8ven.ai/mcp/modze996-fin-rag-cag-lab-keweat?s=readme)
